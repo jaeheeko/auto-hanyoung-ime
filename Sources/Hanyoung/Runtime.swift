@@ -18,9 +18,15 @@ struct Config {
         "com.tinyspeck.slackmacgap": [.ko: 0.5],
         "md.obsidian": [.ko: 0.5],
         "com.kakao.KakaoTalkMac": [.ko: 1.0],
+        "com.apple.Spotlight": [.en: 2.0],
+        "com.raycast.macos": [.en: 2.0],
+        "com.runningwithcrayons.Alfred": [.en: 2.0],
     ]
     /// 자동 판정을 끄고 영어로만 입력하는 앱
     var disabledApps: Set<String> = []
+    /// 영어로 판정된 글자를 조합 없이 바로 입력하는 앱(실행기). 조합 중인 글자가 Tab·Enter에서 확정되면
+    /// 검색이 다시 돌아 Tab 자동완성으로 잡힌 선택이 풀린다(Spotlight). 한국어로 판정되면 그때만 조합 중으로 바꾼다.
+    var directApps: Set<String> = ["com.apple.Spotlight", "com.raycast.macos", "com.runningwithcrayons.Alfred"]
     /// 표시 중인 가설을 바꾸려면 다른 가설이 이만큼(log) 더 좋아야 한다
     var hysteresis = 1.1
     /// 되돌리기 키. 54 = 오른쪽 ⌘, 61 = 오른쪽 ⌥(조합키는 flagsChanged로 톡 판정),
@@ -47,6 +53,7 @@ struct Config {
             }
         }
         if let disabled = json["disabledApps"] as? [String] { c.disabledApps = Set(disabled) }
+        if let direct = json["directApps"] as? [String] { c.directApps = Set(direct) }
         if let h = (json["hysteresis"] as? NSNumber)?.doubleValue { c.hysteresis = h }
         if let r = (json["retypeMargin"] as? NSNumber)?.doubleValue { c.retypeMargin = r }
         if let k = (json["toggleKeyCode"] as? NSNumber)?.uint16Value { c.toggleKeyCodes = [k] }

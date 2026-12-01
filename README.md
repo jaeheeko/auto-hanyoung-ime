@@ -80,7 +80,7 @@ python3 -I tools/personalize.py ~/Documents/notes
 
 ### 설정
 
-`~/Library/Application Support/Hanyoung/config.json`에서 앱별 기본값(`appBias`, 예: 터미널은 영어 쪽), 자동 판정을 끌 앱(`disabledApps`), 되돌리기 키(`toggleKeyCodes`), 지우고 다시 치기가 발동할 판정 격차 상한(`retypeMargin`, 기본 10, 0이면 끔)을 바꿀 수 있습니다. 판정 로그는 같은 폴더의 `log.jsonl`에 로컬로만 남습니다.
+`~/Library/Application Support/Hanyoung/config.json`에서 앱별 기본값(`appBias`, 예: 터미널은 영어 쪽), 자동 판정을 끌 앱(`disabledApps`), 조합 중 상태 없이 영어를 바로 넣을 실행기 앱(`directApps`, 기본 Spotlight·Raycast·Alfred. Tab 자동완성 뒤 Enter로 바로 실행되게), 되돌리기 키(`toggleKeyCodes`), 지우고 다시 치기가 발동할 판정 격차 상한(`retypeMargin`, 기본 10, 0이면 끔)을 바꿀 수 있습니다. 판정 로그는 같은 폴더의 `log.jsonl`에 로컬로만 남습니다.
 
 ## 알려진 한계
 

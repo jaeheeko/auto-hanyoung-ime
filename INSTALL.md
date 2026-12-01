@@ -85,7 +85,7 @@ python3 -I "$TMPDIR/hanyoung-src/tools/personalize.py" ~/Documents/notes   # --d
 pkill -x Hanyoung   # 다음 키 입력 때 새 사전으로 다시 뜬다
 ```
 
-**설정.** `~/Library/Application Support/Hanyoung/config.json`: 앱별 기본값 `appBias`, 자동 판정을 끌 앱 `disabledApps`, 되돌리기 키 `toggleKeyCodes`(기본 오른쪽 ⌘ 54, F18 79), 지우고 다시 치기 발동 상한 `retypeMargin`(기본 10, 0이면 끔). 바꾼 뒤 `pkill -x Hanyoung`.
+**설정.** `~/Library/Application Support/Hanyoung/config.json`: 앱별 기본값 `appBias`, 자동 판정을 끌 앱 `disabledApps`, 조합 중 상태 없이 영어를 바로 넣을 실행기 앱 `directApps`(기본 Spotlight·Raycast·Alfred), 되돌리기 키 `toggleKeyCodes`(기본 오른쪽 ⌘ 54, F18 79), 지우고 다시 치기 발동 상한 `retypeMargin`(기본 10, 0이면 끔). 바꾼 뒤 `pkill -x Hanyoung`.
 
 ## 7. 이 입력기가 하지 않는 것
 

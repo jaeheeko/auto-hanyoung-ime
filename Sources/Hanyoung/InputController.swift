@@ -37,6 +37,8 @@ public final class HanyoungInputController: IMKInputController {
     private static let retypeWindow: TimeInterval = 20
     private var lastTap: Date? = nil              // 되돌리기 키 연타 판정
     private var toggleDown = false                // 조합키형 되돌리기 키가 눌린 상태
+    /// 실행기 앱(`directApps`)에서 현재 어절을 조합 없이 앱에 바로 넣은 글자 수. 0보다 크면 영어로 바로 입력 중이다.
+    private var directCount = 0
     private var otherKeyDuringToggle = false
 
     private static let doubleTapInterval: TimeInterval = 0.45
@@ -106,6 +108,14 @@ public final class HanyoungInputController: IMKInputController {
         switch event.keyCode {
         case 51, 117:  // delete, forward delete
             tappedAtEnd = false
+            if directCount > 0 {
+                // 바로 입력한 글자는 앱이 지운다. 판정은 다음 글자를 칠 때 다시 본다.
+                buffer.removeLast()
+                directCount = buffer.count
+                if buffer.isEmpty { displayed = nil }
+                lastTail = .en
+                return false
+            }
             if !buffer.isEmpty {
                 buffer.removeLast()
                 // 조합 중인 어절을 다 지웠으면 지운 글자(보이던 가설)의 언어가 다음 한/영 키의 기준이다
@@ -265,17 +275,59 @@ public final class HanyoungInputController: IMKInputController {
         }
         let d = decide(client, keys: String(buffer), final: false)
         let label = pick(d, hysteresis: true)
+        if isDirectApp(client), fixed.isEmpty {
+            if label == .en, directCount <= buffer.count {
+                // 영어: 아직 안 넣은 글자만 바로 넣는다. 조합 중이던 글자가 있으면(directCount 0) 어절 전체를 넣어 그것을 대신한다.
+                client.insertText(String(buffer[directCount...]), replacementRange: notFound)
+                directCount = buffer.count
+                displayed = .en
+                return
+            }
+            if directCount > 0 {
+                // 한국어 쪽으로 바뀌었다: 바로 넣은 글자를 조합 중 글자로 바꾼다
+                let sel = client.selectedRange()
+                let inserted = directCount   // 앱에 들어가 있는 글자 수. 방금 친 글자는 아직 없다
+                if sel.location != NSNotFound, sel.length == 0, sel.location >= inserted {
+                    directCount = 0
+                    displayed = label
+                    setMarked(client, d.texts[label] ?? d.text,
+                              replacing: NSRange(location: sel.location - inserted, length: inserted))
+                    return
+                }
+                // 앱이 커서 위치를 안 알려 주면 영어로 계속 바로 넣는다
+                client.insertText(String(buffer[directCount...]), replacementRange: notFound)
+                directCount = buffer.count
+                displayed = .en
+                return
+            }
+        }
         displayed = label
         setMarked(client, prefix + (d.texts[label] ?? d.text))
     }
 
-    private func setMarked(_ client: IMKTextInput, _ text: String) {
+    private func isDirectApp(_ client: IMKTextInput) -> Bool {
+        runtime.config.directApps.contains(client.bundleIdentifier() ?? "")
+    }
+
+    /// 바로 넣은 영어 글자를 조합 중 글자로 되돌린다(되돌리기 키를 누를 때). 못 하면 그대로 확정된 것으로 둔다.
+    private func leaveDirect(_ client: IMKTextInput) {
+        guard directCount > 0 else { return }
+        let n = directCount
+        let sel = client.selectedRange()
+        // 커서 위치를 모르면 바로 넣은 그대로 확정한다(directCount가 남아 있어 commit이 다시 넣지 않는다)
+        guard sel.location != NSNotFound, sel.length == 0, sel.location >= n else { commit(client); return }
+        directCount = 0
+        displayed = .en
+        setMarked(client, String(buffer), replacing: NSRange(location: sel.location - n, length: n))
+    }
+
+    private func setMarked(_ client: IMKTextInput, _ text: String, replacing: NSRange? = nil) {
         let attrs: [NSAttributedString.Key: Any] = [
             .underlineStyle: NSUnderlineStyle.single.rawValue,
             .markedClauseSegment: 0,
         ]
         let s = NSAttributedString(string: text, attributes: attrs)
-        client.setMarkedText(s, selectionRange: NSRange(location: s.length, length: 0), replacementRange: notFound)
+        client.setMarkedText(s, selectionRange: NSRange(location: s.length, length: 0), replacementRange: replacing ?? notFound)
     }
 
     // MARK: - 확정
@@ -288,17 +340,20 @@ public final class HanyoungInputController: IMKInputController {
         var segments = fixed
         var model: Label? = nil
         var margin = 0.0
+        let direct = directCount > 0 && fixed.isEmpty
         if !buffer.isEmpty {
             let keys = String(buffer)
             let d = decide(client, keys: keys, final: true)
-            let label = pick(d, hysteresis: false)
-            segments.append(Segment(keys: keys, text: d.texts[label] ?? d.text, label: label))
+            // 바로 입력한 어절은 이미 영어로 앱에 들어가 있다. 보이는 그대로 확정한다.
+            let label = direct ? .en : pick(d, hysteresis: false)
+            segments.append(Segment(keys: keys, text: direct ? keys : (d.texts[label] ?? d.text), label: label))
             model = d.label
             margin = d.margin
         }
         let text = segments.map(\.text).joined()
         let keys = segments.map(\.keys).joined()
-        client.insertText(text, replacementRange: notFound)
+        if !direct { client.insertText(text, replacementRange: notFound) }
+        directCount = 0
 
         let last = segments.last!.label
         prevLabel = last
@@ -436,6 +491,7 @@ public final class HanyoungInputController: IMKInputController {
         let now = Date()
         let quick = lastTap.map { now.timeIntervalSince($0) < Self.doubleTapInterval } ?? false
         lastTap = now
+        leaveDirect(client)
 
         if !buffer.isEmpty {
             // 어절 중간: 여기서 언어가 바뀐다. 앞부분은 보이는 대로 고정하고 뒤는 반대 언어로.
